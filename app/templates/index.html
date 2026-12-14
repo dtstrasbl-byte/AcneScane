@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AcneScan - Deteksi Jenis Acne</title>
+    <meta name="description" content="Website deteksi jenis acne menggunakan deep learning EfficientNetB0." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>%F0%9F%8C%BF</text></svg>" />
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span class="brand-text">Acne<strong>Scan</strong></span>
+        </a>
+        <nav class="nav">
+          <a href="#scan">Scan</a>
+          <a href="#riwayat">Riwayat</a>
+          <a href="#referensi">Referensi</a>
+          <a href="#tentang">Tentang</a>
+        </nav>
+        <div class="model-chip" id="modelChip" title="Status model"><span class="dot"></span><span id="modelChipText">Memuat model...</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero-inner">
+          <div class="hero-text">
+            <p class="eyebrow">Deteksi Assisted Deep Learning</p>
+            <h1>Kenali jenis <span>acne</span> kulitmu<br />dalam hitungan detik.</h1>
+            <p class="lead">
+              Unggah foto close-up area wajah, lalu AcneScan menganalisisnya dengan model
+              <strong>EfficientNetB0</strong> untuk mendeteksi jenis acne, menampilkan tingkat keyakinan, dan saran perawatan yang sesuai.
+            </p>
+            <div class="hero-stats" id="heroStats">
+              <div class="stat"><span class="stat-value" id="statAccuracy">-</span><span class="stat-label">Akurasi model</span></div>
+              <div class="stat"><span class="stat-value">5</span><span class="stat-label">Kelas acne</span></div>
+              <div class="stat"><span class="stat-value" id="statImages">-</span><span class="stat-label">Gambar latih</span></div>
+            </div>
+          </div>
+
+          <div class="hero-card" id="scan">
+            <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret gambar">
+              <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp" hidden />
+              <div class="dz-empty" id="dzEmpty">
+                <div class="dz-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                </div>
+                <p class="dz-title">Seret foto ke sini</p>
+                <p class="dz-sub">atau klik untuk memilih file</p>
+                <p class="dz-hint">JPG / PNG / WEBP - maksimal 8 MB - Resepsi 150x150 px</p>
+              </div>
+              <img class="dz-preview" id="dzPreview" alt="Pratinjau gambar" hidden />
+              <div class="dz-overlay" id="dzOverlay" hidden>
+                <span class="dz-file" id="dzFileName"></span>
+                <span class="dz-change">klik untuk ganti gambar</span>
+              </div>
+            </div>
+
+            <div class="dz-actions">
+              <button class="btn btn-primary" id="btnAnalyze" disabled>
+                <span class="btn-label">Analisis Sekarang</span>
+              </button>
+              <button class="btn btn-ghost" id="btnReset" hidden>Reset</button>
+            </div>
+
+            <div class="status" id="status" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="hasil" hidden>
+        <div class="wrap">
+          <h2 class="section-title">Hasil Deteksi</h2>
+          <div class="result-grid">
+            <div class="card result-main">
+              <div class="result-head">
+                <div>
+                  <p class="label-muted">Jenis terdeteksi</p>
+                  <h3 class="result-label" id="resultLabel">-</h3>
+                  <p class="result-scientific" id="resultScientific"></p>
+                </div>
+                <div class="confidence-ring" id="confidenceRing">
+                  <svg viewBox="0 0 120 120">
+                    <circle class="ring-track" cx="60" cy="60" r="52" />
+                    <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52" />
+                  </svg>
+                  <div class="ring-text">
+                    <span class="ring-value" id="ringValue">0%</span>
+                    <span class="ring-caption">keyakinan</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="severity" id="resultSeverity">
+                <span class="sev-pill" id="severityPill">-</span>
+                <span class="sev-note" id="severityNote"></span>
+              </div>
+
+              <p class="result-summary" id="resultSummary"></p>
+
+              <div class="bars">
+                <p class="label-muted">Distribusi probabilitas semua kelas</p>
+                <div id="scoreBars"></div>
+              </div>
+            </div>
+
+            <div class="card result-side">
+              <h4 class="card-title">Detail Singkat</h4>
+              <dl class="meta-list" id="resultMeta"></dl>
+              <div class="tips-box">
+                <h5>Panduan foto yang baik</h5>
+                <ul>
+                  <li>Ambil foto close-up area acne, bukan wajah penuh.</li>
+                  <li>Pastikan pencahayaan merata dan tidak mengaburkan.</li>
+                  <li>Hindari filter atau Lightroom saat memotret.</li>
+                  <li>Gunakan latar yang kontras dengan kulit.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="card care-card">
+            <h4 class="card-title">Saran Perawatan</h4>
+            <div class="care-cols" id="careCols"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="riwayat">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="section-title">Riwayat Scan</h2>
+            <div class="section-actions">
+              <span class="muted" id="riwayatCount">0 hasil</span>
+              <button class="btn btn-ghost btn-sm" id="btnClearHistory">Hapus Semua</button>
+            </div>
+          </div>
+          <div class="history-grid" id="historyGrid"></div>
+          <p class="empty-state" id="historyEmpty">Belum ada riwayat. Semua hasil scan disimpan lokal di browser kamu dan tidak diunggah ke server.</p>
+        </div>
+      </section>
+
+      <section class="section" id="referensi">
+        <div class="wrap">
+          <h2 class="section-title">Referensi Jenis Acne</h2>
+          <p class="section-lead">Model bekerja pada lima kelas berikut. Klik kartu untuk melihat ciri, penyebab, dan saran perawatan.</p>
+          <div class="type-grid">
+            {% for label, t in acne_types.items() %}
+            <article class="card type-card" data-type="{{ label }}" tabindex="0">
+              <header>
+                <h3>{{ label }}</h3>
+                <span class="sev-pill sev-{{ t.id }}" style="--sev: {{ t.warna_tingkat }}">{{ t.tingkat }}</span>
+              </header>
+              <p class="type-scientific">{{ t.nama_ilmiah }}</p>
+              <p class="type-summary">{{ t.ringkasan }}</p>
+              <button class="link-btn" data-target="{{ t.id }}">Lihat rincian</button>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="tentang">
+        <div class="wrap about-grid">
+          <div>
+            <h2 class="section-title">Tentang AcneScan</h2>
+            <p class="section-lead">
+              AcneScan adalah website deteksi jenis acne yang dibangun dari notebook
+              <em>acneScan_Prediction.ipynb</em>. Modelnya memakai transfer learning EfficientNetB0 pretrained ImageNet dengan augmentasi dan class weight balanced, lalu dilatih pada dataset acne berisi lima kelas.
+            </p>
+            <ul class="check-list">
+              <li>Arsitektur: EfficientNetB0 + GlobalAveragePooling + Dense(1024) + Dense(512)</li>
+              <li>Input 150x150x3, augmentasi flip, rotasi, zoom, brightness, contrast, noise</li>
+              <li>Class weight balanced untuk menyeimbangkan jumlah data tiap kelas</li>
+              <li>Evaluasi memakai accuracy, precision, recall, F1, dan confusion matrix</li>
+            </ul>
+          </div>
+          <div class="card metrics-card">
+            <h4 class="card-title">Performa Model</h4>
+            <div class="metrics-grid" id="metricsGrid">
+              <div class="metric"><span class="metric-value" id="mAcc">-</span><span class="metric-label">Test Accuracy</span></div>
+              <div class="metric"><span class="metric-value" id="mF1">-</span><span class="metric-label">Macro F1</span></div>
+              <div class="metric"><span class="metric-value" id="mLoss">-</span><span class="metric-label">Test Loss</span></div>
+              <div class="metric"><span class="metric-value" id="mEpoch">-</span><span class="metric-label">Epoch</span></div>
+            </div>
+            <div class="cm-wrap" id="cmWrap" hidden>
+              <p class="label-muted">Confusion Matrix (test set)</p>
+              <div class="cm-grid" id="cmGrid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap">
+        <p class="disclaimer"><strong>Disclaimer:</strong> {{ disclaimer }}</p>
+        <p class="credit">AcneScan &middot; Proyek Komputeransi Vision &middot; FastAPI + TensorFlow/Keras</p>
+      </div>
+    </footer>
+
+    <div class="modal" id="typeModal" hidden>
+      <div class="modal-backdrop" data-close></div>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button class="modal-close" id="modalClose" aria-label="Tutup">&times;</button>
+        <h3 id="modalTitle">Detail</h3>
+        <p class="type-scientific" id="modalScientific"></p>
+        <p id="modalSummary"></p>
+        <div class="modal-cols" id="modalCols"></div>
+      </div>
+    </div>
+
+    <script>
+      window.ACNE_TYPES = {{ acne_types | tojson }};
+    </script>
+    <script src="{{ url_for('static', path='js/app.js') }}"></script>
+  </body>
+</html>

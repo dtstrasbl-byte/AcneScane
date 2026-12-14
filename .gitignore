@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Model hasil training (ukuran besar, regenerate dengan training/train.py)
+models/*.keras
+models/*.h5
+models/*.json
+logs/

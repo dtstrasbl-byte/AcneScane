@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flyer Proyek — AcneScan</title>
+    <style>
+      :root {
+        --bg: #eef0f7;
+        --surface: #ffffff;
+        --ink: #14161d;
+        --ink-soft: #4e5568;
+        --ink-mute: #7c8396;
+        --line: #e4e7f0;
+        --brand: #5b4bdb;
+        --brand-2: #8b5cf6;
+        --brand-soft: #efedff;
+        --ok: #2ecc71;
+        --warn: #f39c12;
+        --orange: #e67e22;
+        --danger: #e74c3c;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      body {
+        font-family:
+          'Inter',
+          'Segoe UI',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.45;
+        -webkit-font-smoothing: antialiased;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      /* Toolbar khusus layar (otomatis hilang saat print / Save PDF) */
+      .screen-bar {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.7rem 1.5rem;
+        background: #14161d;
+        color: #fff;
+        font-size: 0.85rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+      }
+      .screen-bar .hint {
+        color: #cbd5e1;
+      }
+      .screen-bar .hint strong {
+        color: #fff;
+      }
+      .screen-bar .actions {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+      }
+      .btn-print {
+        border: 0;
+        background: linear-gradient(135deg, var(--brand), var(--brand-2));
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.84rem;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        cursor: pointer;
+        box-shadow: 0 4px 14px rgba(91, 75, 219, 0.45);
+      }
+      .btn-print:hover {
+        filter: brightness(1.08);
+      }
+
+      /* Kanvas A4 tepat 1 halaman */
+      .sheet {
+        width: 210mm;
+        height: 297mm;
+        margin: 18px auto 28px;
+        background: var(--surface);
+        box-shadow: 0 20px 60px rgba(20, 22, 29, 0.18);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* -------- Header Hero -------- */
+      .hero {
+        background: linear-gradient(135deg, #17162b 0%, #2a2460 52%, #5b4bdb 100%);
+        color: #fff;
+        padding: 11mm 13mm 9mm;
+        position: relative;
+        overflow: hidden;
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        width: 240px;
+        height: 240px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(139, 92, 246, 0.45), transparent 70%);
+        top: -70px;
+        right: -50px;
+        pointer-events: none;
+      }
+      .hero-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 5mm;
+        position: relative;
+        z-index: 1;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15pt;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .brand-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #a78bfa, #60a5fa);
+        box-shadow: 0 4px 12px rgba(167, 139, 250, 0.5);
+      }
+      .pill-course {
+        font-size: 7.8pt;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        color: #e9e7ff;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 0.85fr;
+        gap: 8mm;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+      }
+      .hero h1 {
+        font-size: 21pt;
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        margin-bottom: 3mm;
+      }
+      .hero h1 span {
+        color: #c4b5fd;
+      }
+      .hero-desc {
+        font-size: 9.2pt;
+        color: #d8dcf0;
+        line-height: 1.48;
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3mm;
+      }
+      .kpi {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 10px;
+        padding: 3.2mm 3.5mm;
+        backdrop-filter: blur(4px);
+      }
+      .kpi-val {
+        font-size: 14.5pt;
+        font-weight: 800;
+        line-height: 1.1;
+        color: #fff;
+      }
+      .kpi-lbl {
+        font-size: 7.4pt;
+        color: #cbd5f5;
+        margin-top: 1mm;
+      }
+
+      /* -------- Body Content -------- */
+      .content {
+        flex: 1;
+        padding: 7.5mm 13mm 6mm;
+        display: flex;
+        flex-direction: column;
+        gap: 5.5mm;
+        background:
+          radial-gradient(500px 220px at 95% 10%, rgba(139, 92, 246, 0.06), transparent 70%),
+          var(--surface);
+      }
+
+      .sec-title {
+        font-size: 9pt;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--brand);
+        margin-bottom: 2.5mm;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sec-title::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+        background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5.5mm;
+      }
+
+      .box {
+        background: #fafbfe;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 4mm 4.5mm;
+      }
+      .box p {
+        font-size: 8.6pt;
+        color: var(--ink-soft);
+      }
+      .box p + p {
+        margin-top: 1.8mm;
+      }
+
+      /* Alur Kerja */
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 3mm;
+      }
+      .flow-step {
+        background: #fafbfe;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        padding: 3.2mm 3.4mm;
+        position: relative;
+      }
+      .flow-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-size: 7.8pt;
+        font-weight: 800;
+        margin-bottom: 1.6mm;
+      }
+      .flow-step h4 {
+        font-size: 8.7pt;
+        font-weight: 700;
+        margin-bottom: 1mm;
+        color: var(--ink);
+      }
+      .flow-step p {
+        font-size: 7.7pt;
+        color: var(--ink-soft);
+        line-height: 1.38;
+      }
+
+      /* 5 Kelas Acne */
+      .classes-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 2.8mm;
+      }
+      .cls-card {
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--sev, var(--brand));
+        border-radius: 10px;
+        padding: 3mm 2.8mm;
+        background: #fff;
+      }
+      .cls-name {
+        font-size: 8.6pt;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .cls-sci {
+        font-size: 7pt;
+        color: var(--ink-mute);
+        margin-bottom: 1.6mm;
+      }
+      .sev-tag {
+        display: inline-block;
+        font-size: 6.8pt;
+        font-weight: 700;
+        padding: 1.5px 6px;
+        border-radius: 999px;
+        color: #fff;
+        background: var(--sev, var(--brand));
+        margin-bottom: 1.5mm;
+      }
+      .cls-desc {
+        font-size: 7.3pt;
+        color: var(--ink-soft);
+        line-height: 1.35;
+      }
+
+      /* Arsitektur & Performa */
+      .arch-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 1.7mm;
+      }
+      .arch-list li {
+        font-size: 8.2pt;
+        color: var(--ink-soft);
+        padding-left: 12px;
+        position: relative;
+      }
+      .arch-list li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 5.5px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--brand);
+      }
+      .arch-list strong {
+        color: var(--ink);
+      }
+
+      /* F1 Bar Chart */
+      .bar-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2.1mm;
+        margin-top: 1.5mm;
+      }
+      .bar-row {
+        display: grid;
+        grid-template-columns: 74px 1fr 34px;
+        align-items: center;
+        gap: 6px;
+        font-size: 7.9pt;
+      }
+      .bar-lbl {
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .bar-track {
+        height: 7px;
+        background: var(--line);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      }
+      .bar-val {
+        text-align: right;
+        font-weight: 700;
+        color: var(--brand);
+      }
+
+      /* Preview Mockup Web + Fitur */
+      .mockup {
+        border: 1px solid #dcdfec;
+        border-radius: 10px;
+        background: #fff;
+        padding: 3.2mm;
+        box-shadow: 0 6px 18px rgba(20, 22, 29, 0.06);
+      }
+      .mock-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 2mm;
+        margin-bottom: 2.5mm;
+        border-bottom: 1px solid var(--line);
+        font-size: 7.6pt;
+        color: var(--ink-mute);
+      }
+      .mock-dots {
+        display: flex;
+        gap: 4px;
+      }
+      .mock-dots span {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #d5d9e6;
+      }
+      .mock-body {
+        display: grid;
+        grid-template-columns: 62px 1fr;
+        gap: 3.5mm;
+        align-items: center;
+      }
+      .ring-demo {
+        width: 58px;
+        height: 58px;
+        position: relative;
+        display: grid;
+        place-items: center;
+      }
+      .ring-demo svg {
+        width: 58px;
+        height: 58px;
+        transform: rotate(-90deg);
+      }
+      .ring-demo .val {
+        position: absolute;
+        font-size: 9.5pt;
+        font-weight: 800;
+        color: var(--ink);
+      }
+      .mock-info h5 {
+        font-size: 9.5pt;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .mock-info p {
+        font-size: 7.4pt;
+        color: var(--ink-soft);
+        margin-top: 0.8mm;
+      }
+
+      /* Tech Chips */
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2mm;
+        margin-top: 2mm;
+      }
+      .chip {
+        font-size: 7.5pt;
+        font-weight: 600;
+        padding: 2.5px 8px;
+        border-radius: 999px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        border: 1px solid rgba(91, 75, 219, 0.16);
+      }
+
+      /* -------- Footer -------- */
+      .footer {
+        background: #f5f6fb;
+        border-top: 1px solid var(--line);
+        padding: 4.5mm 13mm 5mm;
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 6mm;
+        align-items: center;
+      }
+      .author-block {
+        font-size: 8.1pt;
+        color: var(--ink-soft);
+      }
+      .author-block strong {
+        color: var(--ink);
+        font-size: 8.6pt;
+      }
+      [contenteditable='true'] {
+        outline: none;
+        border-bottom: 1px dashed rgba(91, 75, 219, 0.4);
+        padding: 0 2px;
+      }
+      [contenteditable='true']:focus {
+        background: var(--brand-soft);
+        border-bottom-color: var(--brand);
+      }
+      .disclaimer {
+        font-size: 7.1pt;
+        color: var(--ink-mute);
+        text-align: right;
+        line-height: 1.38;
+      }
+
+      @media print {
+        body {
+          background: #fff;
+        }
+        .screen-bar {
+          display: none !important;
+        }
+        .sheet {
+          margin: 0;
+          box-shadow: none;
+          width: 210mm;
+          height: 297mm;
+        }
+        [contenteditable='true'] {
+          border-bottom: none;
+          padding: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="screen-bar">
+      <div class="hint">
+        <strong>Template Flyer A4 Siap Cetak:</strong> Klik teks bergaris putus di bagian bawah
+        untuk mengisi Nama/NIM/Kelompok, lalu simpan ke PDF.
+      </div>
+      <div class="actions">
+        <button class="btn-print" onclick="window.print()">Simpan PDF / Cetak (Ctrl+P)</button>
+      </div>
+    </div>
+
+    <main class="sheet">
+      <!-- HERO -->
+      <header class="hero">
+        <div class="hero-top">
+          <div class="brand">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>Acne<strong>Scan</strong></span>
+          </div>
+          <span class="pill-course" contenteditable="true"
+            >Proyek Computer Vision · Deep Learning</span
+          >
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <h1>Deteksi Jenis <span>Acne</span> Otomatis dari Foto Wajah</h1>
+            <p class="hero-desc">
+              Aplikasi web berbasis transfer learning <strong>CNN EfficientNetB0</strong> dan
+              <strong>FastAPI</strong> untuk mengenali 5 jenis jerawat dalam hitungan detik, lengkap
+              dengan tingkat keyakinan serta edukasi perawatan kulit yang sesuai.
+            </p>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div class="kpi-val">87,8%</div>
+              <div class="kpi-lbl">Test Accuracy</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val">0,861</div>
+              <div class="kpi-lbl">Macro F1-Score</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val">5 Kelas</div>
+              <div class="kpi-lbl">Klasifikasi Acne</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-val">4.607</div>
+              <div class="kpi-lbl">Total Citra Dataset</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- BODY -->
+      <div class="content">
+        <!-- Masalah & Solusi -->
+        <section class="two-col">
+          <div class="box">
+            <div class="sec-title">Latar Belakang Masalah</div>
+            <p>
+              Banyak orang kesulitan membedakan jenis jerawat secara visual—seperti membedakan
+              <em>papules</em>, <em>pustules</em>, atau <em>closed comedones</em>—sehingga sering
+              memilih produk skincare yang kurang tepat.
+            </p>
+          </div>
+          <div class="box">
+            <div class="sec-title">Solusi yang Dibangun</div>
+            <p>
+              <strong>AcneScan</strong> menyediakan antarmuka web yang cepat dan ringan: cukup
+              unggah foto close-up area wajah, sistem mengklasifikasikan jenis acne beserta
+              distribusi probabilitas, ciri, penyebab, dan saran perawatannya.
+            </p>
+          </div>
+        </section>
+
+        <!-- Alur Kerja Sistem -->
+        <section>
+          <div class="sec-title">Alur Kerja Sistem (End-to-End Pipeline)</div>
+          <div class="flow">
+            <div class="flow-step">
+              <span class="flow-num">1</span>
+              <h4>Unggah Citra</h4>
+              <p>Drag &amp; drop foto JPG, PNG, WEBP, atau BMP (maks. 8 MB) melalui web browser.</p>
+            </div>
+            <div class="flow-step">
+              <span class="flow-num">2</span>
+              <h4>Preprocessing</h4>
+              <p>
+                Koreksi orientasi EXIF, konversi RGB, resize <strong>150×150 px</strong> (float32
+                0–255).
+              </p>
+            </div>
+            <div class="flow-step">
+              <span class="flow-num">3</span>
+              <h4>Inferensi CNN</h4>
+              <p>
+                Ekstraksi fitur oleh <strong>EfficientNetB0</strong> &amp; klasifikasi softmax 5
+                kelas.
+              </p>
+            </div>
+            <div class="flow-step">
+              <span class="flow-num">4</span>
+              <h4>Hasil &amp; Edukasi</h4>
+              <p>
+                Menampilkan confidence ring, skor tiap kelas, riwayat lokal, &amp; saran perawatan.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 Kelas Acne -->
+        <section>
+          <div class="sec-title">5 Kelas Acne yang Dideteksi</div>
+          <div class="classes-grid">
+            <div class="cls-card" style="--sev: var(--ok)">
+              <div class="cls-name">Blackheads</div>
+              <div class="cls-sci">Open Comedones</div>
+              <span class="sev-tag">Ringan</span>
+              <p class="cls-desc">Pori tersumbat yang teroksidasi udara sehingga berwarna gelap.</p>
+            </div>
+            <div class="cls-card" style="--sev: var(--ok)">
+              <div class="cls-name">Whiteheads</div>
+              <div class="cls-sci">Closed Comedones</div>
+              <span class="sev-tag">Ringan</span>
+              <p class="cls-desc">
+                Pori tersumbat tertutup kulit, tampak benjolan kecil putih/krem.
+              </p>
+            </div>
+            <div class="cls-card" style="--sev: var(--warn)">
+              <div class="cls-name">Papules</div>
+              <div class="cls-sci">Papula</div>
+              <span class="sev-tag">Sedang</span>
+              <p class="cls-desc">Benjolan kecil kemerahan tanpa nanah akibat inflamasi folikel.</p>
+            </div>
+            <div class="cls-card" style="--sev: var(--orange)">
+              <div class="cls-name">Pustules</div>
+              <div class="cls-sci">Pustula</div>
+              <span class="sev-tag">Sedang</span>
+              <p class="cls-desc">Benjolan merah dengan puncak putih/kuning yang berisi nanah.</p>
+            </div>
+            <div class="cls-card" style="--sev: var(--danger)">
+              <div class="cls-name">Cyst</div>
+              <div class="cls-sci">Acne Nodularis</div>
+              <span class="sev-tag">Berat</span>
+              <p class="cls-desc">
+                Lesi besar meradang di lapisan dalam kulit; butuh konsultasi dokter.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Arsitektur & Evaluasi -->
+        <section class="two-col">
+          <div class="box">
+            <div class="sec-title">Arsitektur &amp; Strategi Training</div>
+            <ul class="arch-list">
+              <li>
+                <strong>Backbone:</strong> EfficientNetB0 (pretrained ImageNet), input 150×150×3.
+              </li>
+              <li>
+                <strong>Classifier Head:</strong> GlobalAvgPooling → Dense(1024) + BN + Dropout(0.6)
+                → Dense(512, L2) + BN + Dropout(0.5) → Softmax(5).
+              </li>
+              <li>
+                <strong>Augmentasi:</strong> Random flip, rotasi, zoom, brightness, contrast, &amp;
+                Gaussian noise.
+              </li>
+              <li>
+                <strong>Penanganan Imbalance:</strong> <em>Balanced class weights</em> (Whiteheads
+                bobot 2,87×).
+              </li>
+              <li>
+                <strong>Split Dataset:</strong> 2.768 Train · 921 Validasi · 918 Test (20 epoch,
+                Adam 1e-4).
+              </li>
+            </ul>
+          </div>
+
+          <div class="box">
+            <div class="sec-title">Performa F1-Score per Kelas (Test Set)</div>
+            <div class="bar-list">
+              <div class="bar-row">
+                <span class="bar-lbl">Blackheads</span>
+                <span class="bar-track"><span class="bar-fill" style="width: 93%"></span></span>
+                <span class="bar-val">0.93</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-lbl">Cyst</span>
+                <span class="bar-track"><span class="bar-fill" style="width: 90%"></span></span>
+                <span class="bar-val">0.90</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-lbl">Pustules</span>
+                <span class="bar-track"><span class="bar-fill" style="width: 88%"></span></span>
+                <span class="bar-val">0.88</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-lbl">Papules</span>
+                <span class="bar-track"><span class="bar-fill" style="width: 82%"></span></span>
+                <span class="bar-val">0.82</span>
+              </div>
+              <div class="bar-row">
+                <span class="bar-lbl">Whiteheads</span>
+                <span class="bar-track"><span class="bar-fill" style="width: 77%"></span></span>
+                <span class="bar-val">0.77</span>
+              </div>
+            </div>
+            <p style="margin-top: 2.5mm; font-size: 7.5pt; color: var(--ink-mute)">
+              Dievaluasi pada 918 citra uji independen dengan Validation Accuracy akhir 86,75%.
+            </p>
+          </div>
+        </section>
+
+        <!-- Preview Fitur & Tech Stack -->
+        <section class="two-col">
+          <div class="mockup">
+            <div class="mock-head">
+              <div class="mock-dots"><span></span><span></span><span></span></div>
+              <span>Antarmuka Web AcneScan (127.0.0.1:8000)</span>
+            </div>
+            <div class="mock-body">
+              <div class="ring-demo">
+                <svg viewBox="0 0 60 60">
+                  <circle cx="30" cy="30" r="24" fill="none" stroke="#e6e8f0" stroke-width="5.5" />
+                  <circle
+                    cx="30"
+                    cy="30"
+                    r="24"
+                    fill="none"
+                    stroke="#5b4bdb"
+                    stroke-width="5.5"
+                    stroke-linecap="round"
+                    stroke-dasharray="150.8"
+                    stroke-dashoffset="18"
+                  />
+                </svg>
+                <span class="val">88%</span>
+              </div>
+              <div class="mock-info">
+                <h5>Hasil Deteksi Real-Time &amp; Riwayat Lokal</h5>
+                <p>
+                  Confidence ring, grafik probabilitas 5 kelas, modal referensi acne, dashboard
+                  confusion matrix, serta penyimpanan riwayat scan via <code>localStorage</code>
+                  tanpa menyimpan foto user di server.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="box">
+            <div class="sec-title">Teknologi yang Digunakan</div>
+            <div class="chips">
+              <span class="chip">Python 3</span>
+              <span class="chip">TensorFlow / Keras 2.21</span>
+              <span class="chip">EfficientNetB0</span>
+              <span class="chip">FastAPI + Uvicorn</span>
+              <span class="chip">Scikit-learn</span>
+              <span class="chip">Pillow &amp; NumPy</span>
+              <span class="chip">Jinja2 Templates</span>
+              <span class="chip">HTML / CSS / JS Murni</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- FOOTER -->
+      <footer class="footer">
+        <div class="author-block">
+          <strong>Disusun Oleh:</strong>
+          <span contenteditable="true">Duta Satria Sabil / 24312103</span><br />
+          <span contenteditable="true">Informatika</span>
+        </div>
+        <div class="disclaimer">
+          <strong>Disclaimer:</strong> Hasil deteksi bersifat edukatif berbasis machine learning dan
+          bukan pengganti diagnosis medis dokter atau dermatolog.
+        </div>
+      </footer>
+    </main>
+  </body>
+</html>
